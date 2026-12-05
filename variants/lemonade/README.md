@@ -28,54 +28,9 @@ Reboot, then sign in as `core` with the temporary password `core` and choose a n
 
 ## Install with customization
 
-A drop-in can be applied to a running system, or during a bare-metal install as shown below, where it is active from the first boot. Write one with any editor, anywhere — say `~/20-custom.conf` — then run the bare-metal install command above and, before rebooting, copy your files into the installed system:
+A drop-in can be applied to a running system, or during a bare-metal install as shown above, where it is active from the first boot. The [drop-in generator](https://bryanconradhart.github.io/strix-halo-server/dropins/lemonade.html) builds the files for the common scenarios — supplying your own API key in a root-only env file, publishing the API on a different port, keeping models on a host directory or external drive, and extra volume mounts — and presents the exact commands that copy them into the installed system before you reboot. On first login, setup asks only for required values you haven't supplied.
 
-```bash
-sudo mkdir -p /mnt/newroot
-sudo mount /dev/REPLACE_WITH_ROOT_PARTITION /mnt/newroot
-sudo install -D -m 0644 ~/20-custom.conf \
-  /mnt/newroot/sysroot/ostree/deploy/*/deploy/*.0/etc/containers/systemd/lemonade-server.container.d/20-custom.conf
-# Only if your drop-in references an env file (see "Provide the API key yourself"):
-sudo install -D -m 0600 ~/server-user.env \
-  /mnt/newroot/sysroot/ostree/deploy/*/deploy/*.0/etc/lemonade/server-user.env
-sudo umount /mnt/newroot
-```
-
-Each example below is a snippet of `20-custom.conf`; combine the ones you want into that single file. On first login, setup asks for any required values you haven't supplied. To build a drop-in interactively instead of writing one by hand, use the [drop-in generator](https://bryanconradhart.github.io/strix-halo-server/dropins/lemonade.html).
-
-**Provide the API key yourself**, for example to rotate it. The key is a secret, so keep it out of the drop-in — inline values are visible to any local user — by referencing an env file. Create `~/server-user.env` containing `LEMONADE_API_KEY=…`; the install command above copies it root-only alongside the drop-in (the service won't start if the file is missing):
-
-```ini
-# 20-custom.conf
-[Container]
-EnvironmentFile=/etc/lemonade/server-user.env
-```
-
-Your `EnvironmentFile=` is applied after setup's `/etc/lemonade/server.env`, so your key wins. Update clients to use it.
-
-**Publish the API on a different port** (drop-ins add to the defaults, so clear the list first to replace it):
-
-```ini
-# 20-custom.conf
-[Container]
-PublishPort=
-PublishPort=9527:13305
-```
-
-**Keep models on a host directory** instead of the container-managed volume. Clearing `Volume=` drops the shipped volumes too, so restate the ones to keep:
-
-```ini
-# 20-custom.conf
-[Container]
-Volume=
-Volume=lemonade-cache:/opt/lemonade/.cache/huggingface
-Volume=lemonade-llama:/opt/lemonade/llama
-Volume=lemonade-data:/opt/lemonade/.cache/lemonade
-Volume=lemonade-config:/opt/lemonade/.config/lemonade
-Volume=/srv/models:/opt/lemonade/models
-```
-
-Merge rules — how settings combine and how to clear a list — are in the [customization guide](../../README.md#customizing-services-with-quadlet-drop-ins). Never copy the whole shipped unit into `/etc` to edit it: the copy blocks all future updates to the service.
+To customize beyond the generator's scenarios, write drop-ins by hand following the [customization guide](../../README.md#customizing-services-with-quadlet-drop-ins) — merge rules, list resets, and env-file handling are covered there. Never copy the whole shipped unit into `/etc` to edit it: the copy blocks all future updates to the service.
 
 ## Setup after first login
 
