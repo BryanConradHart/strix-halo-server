@@ -180,7 +180,6 @@
       refresh();
     });
     input.addEventListener("change", () => {
-      refresh();
       if (field.prefill) field.prefill(input.value, (key, value) => {
         const target = groupInputs && groupInputs[key];
         if (target && (target.input.value === "" || target.input.value === target.input.dataset.auto)) {
@@ -191,6 +190,8 @@
         const target = groupInputs && groupInputs[key];
         return target ? target.input.value : "";
       });
+      // Refresh after prefill so validation sees the prefilled values.
+      refresh();
     });
     const wrap = el("div", {}, [label]);
     wrap.appendChild(input);
