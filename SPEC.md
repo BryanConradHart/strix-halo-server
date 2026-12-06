@@ -29,14 +29,16 @@ Requirements are grouped by topic; keep closely related requirements together wh
 ### Installation
 
 - Support installation onto an existing bootc system with `bootc switch`, and clean bare-metal installation that boots a live environment and installs the selected image with `bootc install to-disk`, ending on that image without a follow-up switch ([decision 0003](DECISIONS.md)). Any bare-metal path must leave a usable login account on first boot.
-- After a bare-metal install, signing in leads to the variant's interactive first-login setup; interactive setup is the default and only documented way to apply machine-specific values and credentials. Do not require a provisioning service or pre-authored configuration files.
-- Let users add Quadlet drop-ins during installation: the docs show how to place a drop-in file into the installed system's `/etc` before the first reboot so it is active from first boot.
+- After a bare-metal install, signing in leads to the variant's interactive first-login setup; interactive setup remains the default way to apply machine-specific values and credentials, and the installation customizer can answer the same questions at install time instead ([decision 0001](DECISIONS.md), [decision 0003](DECISIONS.md)). Do not require a provisioning service or pre-authored configuration files.
+- Let users add Quadlet drop-ins during installation: the docs show how to place a drop-in file into the installed system's `/etc` before the first reboot so it is active from first boot. The generated install script operates on the mounted deployment directories offline, without booting or chrooting into them ([decision 0003](DECISIONS.md): the mechanism is defined in single-purpose-os decisions 0006/0007).
 - Do not generate or publish installer ISOs or create GitHub Releases in CI; publish identifiable container image tags instead.
 - Document both installation paths in the root README and link to them from every variant README. Do not present WSL as a tested bare-metal installation environment.
 
 ### Updates and lifecycle
 
 - Make routine updates reliable and low-effort, without requiring users to repeat the initial installation process.
+- Verify every post-update boot with greenboot health checks and roll back automatically when a required check keeps failing. The greenboot mechanism is defined in [single-purpose-os](https://github.com/BryanConradHart/single-purpose-os) (SPEC "Installation and updates", [decision 0004](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md)) and inherited through the base images; every variant with a boot-time service additionally ships a required check that its purpose service reaches running state within a bounded wait ([decision 0005](DECISIONS.md)). Variants whose purpose is a user-launched tool (AI Toolbox Cockpit) ship no service check.
+- Keep automatic OS updates disabled by default exactly as upstream defines them: opt-in per machine via the `bootc-fetch-apply-updates` timer with a quiet maintenance window, conditioned on greenboot presence ([decision 0005](DECISIONS.md)); document the manual update flow (user decides when to stage and apply) as the default.
 - Quadlet drop-ins and other configuration under `/etc` are machine-local state and must survive `bootc upgrade` and `bootc switch`; do not rely on anything written under `/usr` persisting across an image update, and do not write machine-specific state into image units.
 - Keep deployment and update behavior consistent across supported installation paths, and update the README and this specification when those user-facing workflows change.
 

@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Lemonade Server drop-in generator</title>
-  <link rel="stylesheet" href="../assets/dropins.css">
+  <title>Lemonade Server installation customizer</title>
+  <link rel="stylesheet" href="../assets/install-customizer.css">
 </head>
 <body>
   <main>
-    <h1>Lemonade Server drop-in generator</h1>
+    <h1>Lemonade Server installation customizer</h1>
     <p id="intro"></p>
     <p class="hint warning">Every value stays in this browser: the page never submits, transmits, or stores what you enter. The generated files contain your credentials; keep them private.</p>
 
@@ -19,31 +19,35 @@
 
     <p id="errors" class="error" role="alert" hidden></p>
 
-    <section id="result" class="card" hidden aria-live="polite">
+    <section id="result" class="card" aria-live="polite">
       <p class="hint live-note">Updates live as you edit the form above.</p><h2>Install bundle</h2>
-      <p>Download the .zip: it contains <code>install.sh</code> and every file below. Run it from a live environment right after <code>bootc install to-disk</code> (fresh install), or later on a rescued system, passing the target disk or root partition:
-      <div id="quick-block" hidden></div>
+      <p class="hint" id="bundle-empty">Enable a scenario above to generate your files.</p>
+      <p id="bundle-intro" hidden>Download the .zip: it contains <code>install.sh</code> and every file below. Run it from a live environment right after <code>bootc install to-disk</code>, passing the installed root partition (find it with <code>lsblk</code>, never the whole disk):
+      <div id="quick-block"></div>
       <p class="zip-line"><a id="download-zip" class="button" download>Download .zip bundle</a></p>
       <p class="hint">See the <a href="https://github.com/BryanConradHart/strix-halo-server/blob/main/variants/lemonade/README.md#install-with-customization">variant README</a> for the full install flow.</p>
 
-      <hr class="section-rule">
+      <div id="bundle-files" hidden>
+        <hr class="section-rule">
 
-      <h3>Generated files</h3>
-      <p class="hint">Prefer to do it by hand? Each file is below with its own Copy and Download buttons. <code>install.sh</code> does the same installs for you.</p>
-      <div id="sec-dropin" hidden></div>
-      <div id="sec-volume" hidden></div>
-      <div id="sec-env" hidden></div>
-      <div id="sec-other" hidden></div>
-      <div id="script-block" hidden></div>
+        <h3>Generated files</h3>
+        <p class="hint">Prefer to do it by hand? Each file is below with its own Copy and Download buttons. <code>install.sh</code> does the same installs for you.</p>
+        <div id="sec-custom" hidden></div>
+        <div id="sec-volume" hidden></div>
+        <div id="sec-env" hidden></div>
+        <div id="sec-other" hidden></div>
+        <div id="script-block" hidden></div>
+      </div>
     </section>
   </main>
-  <script src="../assets/dropins-volumes.js"></script>
-  <script src="../assets/dropins-ssh.js"></script>
+  <script src="../assets/install-customizer-volumes.js"></script>
+  <script src="../assets/install-customizer-ssh.js"></script>
+  <script src="../assets/install-customizer-auto-update.js"></script>
   <script>
-    window.DROPIN_SPEC = {
-      title: "Lemonade Server drop-in generator",
+    window.CUSTOMIZER_SPEC = {
+      title: "Lemonade Server installation customizer",
       unit: "lemonade-server",
-      bundleName: "lemonade-dropin.zip",
+      bundleName: "lemonade-custom.zip",
       envFile: { path: "/etc/lemonade/server-user.env", localName: "server-user.env" },
       intro: "Build a <code>20-custom.conf</code> drop-in for the Lemonade Server service by filling in the scenarios you need. Leave a scenario off and first-login setup will ask for it instead.",
       scenarios: [
@@ -64,16 +68,15 @@
           title: "Different port",
           description: "The server publishes port 13305 by default. Remap the host port for a conflict, or publish on loopback only when a reverse proxy on this host fronts it.",
           fields: [
-            { key: "port", label: "Host port", type: "number", min: "1", max: "65535", placeholder: "9527", required: false },
+            { key: "port", label: "Host port", type: "number", min: "1", max: "65535", placeholder: "9527" },
             { key: "loopback", label: "Publish on 127.0.0.1 only", type: "check", required: false, hint: "Use when clients on this machine only, or a local reverse proxy, reach the API." },
           ],
-          validate: (v) => (v.port ? [] : ["Enter a host port for the port scenario."]),
           build: (v) => ({ container: ["PublishPort=", `PublishPort=${v.loopback ? "127.0.0.1:" : ""}${v.port}:13305`] }),
         },
         {
           id: "models",
           title: "Models on a host directory",
-          description: "Models are tens of gigabytes; the named volume keeps them inside <code>/var/lib/containers</code>. Move them to a host directory or external drive instead. Clearing the shipped volume list means restating the ones to keep, which this generator does for you.",
+          description: "Models are tens of gigabytes; the named volume keeps them inside <code>/var/lib/containers</code>. Move them to a host directory or external drive instead. Clearing the shipped volume list means restating the ones to keep, which this page does for you.",
           fields: [
             { key: "path", label: "Host directory for models", placeholder: "/srv/models", pattern: "/[^\\s]*", patternMessage: "Enter an absolute host path." },
           ],
@@ -87,11 +90,18 @@
               `Volume=${v.path}:/opt/lemonade/models`,
             ],
           }),
+          dests: () => [
+            { dest: "/opt/lemonade/.cache/huggingface", key: "path" },
+            { dest: "/opt/lemonade/llama", key: "path" },
+            { dest: "/opt/lemonade/.cache/lemonade", key: "path" },
+            { dest: "/opt/lemonade/.config/lemonade", key: "path" },
+            { dest: "/opt/lemonade/models", key: "path" },
+          ],
         },
-        window.dropinVolumeMounts({
+        window.customizerVolumeMounts({
           id: "mounts",
           title: "Volume mounts",
-          description: "Give the server extra storage it needs: model files or datasets on a NAS, for example. Each mount is a named volume on the local disk or backed by an NFS share. NFS mounts are emitted as Quadlet <code>.volume</code> files created automatically before the service starts, so there is no host setup to do after install. Add as many mounts as you need.",
+          description: "Give the server extra storage it needs: model files or datasets on a NAS, for example. Each mount is a named volume on the local disk or backed by an NFS or SMB share. Remote-backed mounts are emitted as Quadlet <code>.volume</code> files created automatically before the service starts, so there is no host setup to do after install. Add as many mounts as you need.",
           placeholder: "media-share",
           mountPlaceholder: "/srv/media",
           exportPlaceholder: ":/srv/nfs/media",
@@ -105,7 +115,7 @@
             { key: "memory", label: "MemoryMax (optional)", placeholder: "96G", required: false, pattern: "\\d+[KMG]?", patternMessage: "Use a size like 8G. Avoid capping memory on unified-memory systems like Strix Halo." },
             { key: "cpu", label: "CPUQuota (optional)", placeholder: "50%", required: false, pattern: "\\d+%?", patternMessage: "Use a percentage like 50%." },
           ],
-          validate: (v) => (v.timeout || v.memory || v.cpu ? [] : ["Fill in at least one setting, or turn this scenario off."]),
+          validate: (v) => window.customizerRequireAny(v, ["timeout", "memory", "cpu"], "Fill in at least one setting, or turn this scenario off."),
           build: (v) => ({
             service: [
               ...(v.timeout ? [`TimeoutStartSec=${v.timeout}`] : []),
@@ -114,11 +124,12 @@
             ],
           }),
         },
-        window.dropinSshKeys(),
+        window.customizerSshKeys(),
+        window.customizerAutoUpdate(),
       ],
     };
   </script>
-  <script src="../assets/dropins.js"></script>
-  <script>buildDropinPage();</script>
+  <script src="../assets/install-customizer.js"></script>
+  <script>buildCustomizerPage();</script>
 </body>
 </html>

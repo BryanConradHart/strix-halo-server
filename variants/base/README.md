@@ -6,27 +6,7 @@ Image: `ghcr.io/bryanconradhart/strix-halo-server`
 
 ## Install
 
-On a system already managed by bootc, switch to this image and reboot:
-
-```bash
-sudo bootc switch --transport registry ghcr.io/bryanconradhart/strix-halo-server:latest
-sudo systemctl reboot
-```
-
-For a clean installation on new hardware, boot a live environment such as the [Fedora Workstation Live image](https://fedoraproject.org), connect to the network, and install the image directly onto the target drive. Identify the drive with `lsblk -o NAME,SIZE,MODEL,TYPE,MOUNTPOINTS` — the command below erases it, so double-check the device path and do not select the live USB:
-
-```bash
-sudo podman run --rm --privileged --pid=host \
-  -v /var/lib/containers:/var/lib/containers \
-  -v /dev:/dev \
-  --security-opt label=type:unconfined_t \
-  ghcr.io/bryanconradhart/strix-halo-server:latest \
-  bootc install to-disk --wipe --generic-image /dev/REPLACE_WITH_TARGET_DISK
-```
-
-Reboot, then sign in as `core` with the temporary password `core` and choose a new password. For a headless install, mount your public key into the container with `-v "$HOME/.ssh/id_ed25519.pub:/tmp/key.pub:ro"` and add `--root-ssh-authorized-keys /tmp/key.pub` to the install command; the key authorizes root, and first boot also installs it for `core`. See the root [installation instructions](../../README.md) for the full details.
-
-The base image has no interactive first-boot script or additional variant setup.
+This image is not meant to be installed directly. It is the clean Strix platform that the other variants here build on — install one of those instead, each with its own installation customizer. If you do need to boot the base itself (for example to test a hardware configuration change), the root [installation instructions](../../README.md#install) apply with `ghcr.io/bryanconradhart/strix-halo-server` as the image.
 
 ## Wireless connectivity
 
@@ -66,8 +46,7 @@ After installation, upgrades are handled through bootc. Check the current image 
 
 ```bash
 sudo bootc status
-sudo bootc upgrade
-sudo systemctl reboot
+sudo bootc upgrade --apply
 ```
 
 To switch directly to a specific image tag:
@@ -78,3 +57,5 @@ sudo systemctl reboot
 ```
 
 Each build publishes a `latest` tag and a versioned tag in the form `vYYYY.MM.DD-HHMMSS-rRUN_NUMBER`. See the [published image page](https://github.com/BryanConradHart/strix-halo-server/pkgs/container/strix-halo-server) for available tags.
+
+The image health-checks each boot after an update and rolls back automatically if the update turns out to be broken — see [Automatic rollback after a failed update](../../README.md#automatic-rollback-after-a-failed-update). Automatic OS updates are opt-in; see [Automatic OS updates](../../README.md#automatic-os-updates-optional-off-by-default).

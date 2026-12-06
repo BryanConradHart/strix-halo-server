@@ -28,9 +28,9 @@ Reboot, then sign in as `core` with the temporary password `core` and choose a n
 
 ## Install with customization
 
-A drop-in can be applied to a running system, or during a bare-metal install as shown above, where it is active from the first boot. The [drop-in generator](https://bryanconradhart.github.io/strix-halo-server/dropins/lemonade.html) builds the files for the common scenarios — supplying your own API key in a root-only env file, publishing the API on a different port, keeping models on a host directory or external drive, and extra volume mounts — and presents the exact commands that copy them into the installed system before you reboot. On first login, setup asks only for required values you haven't supplied.
+A drop-in can be applied to a running system, or during a bare-metal install as shown above, where it is active from the first boot. The [installation customizer](https://bryanconradhart.github.io/strix-halo-server/install/lemonade.html) builds the files for the common scenarios — supplying your own API key in a root-only env file, publishing the API on a different port, keeping models on a host directory or external drive, and extra volume mounts — and presents the exact commands that copy them into the installed system before you reboot. On first login, setup asks only for required values you haven't supplied.
 
-To customize beyond the generator's scenarios, write drop-ins by hand following the [customization guide](../../README.md#customizing-services-with-quadlet-drop-ins) — merge rules, list resets, and env-file handling are covered there. Never copy the whole shipped unit into `/etc` to edit it: the copy blocks all future updates to the service.
+To customize beyond the customizer's scenarios, write drop-ins by hand following the [customization guide](../../README.md#customizing-services-with-quadlet-drop-ins) — merge rules, list resets, and env-file handling are covered there. Never copy the whole shipped unit into `/etc` to edit it: the copy blocks all future updates to the service.
 
 ## Setup after first login
 
@@ -57,8 +57,7 @@ sudo /usr/libexec/lemonade-server-enroll.sh
 Update the operating system image with bootc:
 
 ```bash
-sudo bootc upgrade
-sudo systemctl reboot
+sudo bootc upgrade --apply
 ```
 
 To pin a specific build, switch to its versioned image tag:
@@ -69,3 +68,5 @@ sudo systemctl reboot
 ```
 
 See the [published image page](https://github.com/BryanConradHart/strix-halo-server/pkgs/container/strix-halo-server-lemonade) for available tags. The server container follows the upstream stable image and is updated by Podman's automatic update service. This image's service unit follows the official [Lemonade container installation guide](https://lemonade-server.ai/docs/guide/install/docker/); consult the [Lemonade Server documentation](https://lemonade-server.ai/docs/) for API use and model setup.
+
+The image health-checks each boot after an update and rolls back automatically if the update turns out to be broken — see [Automatic rollback after a failed update](../../README.md#automatic-rollback-after-a-failed-update). To have updates apply themselves inside a quiet window instead of running `bootc upgrade` by hand, turn on the "Automatic OS updates" scenario in the [installation customizer](https://bryanconradhart.github.io/strix-halo-server/install/lemonade.html); see [Automatic OS updates](../../README.md#automatic-os-updates-optional-off-by-default).

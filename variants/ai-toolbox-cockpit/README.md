@@ -28,6 +28,10 @@ Reboot, then sign in as `core` with the temporary password `core` and choose a n
 
 There is no first-boot enrollment or host-wide setup; start the app from the signed-in user's shell as shown in [Use](#use).
 
+## Install with customization
+
+The [installation customizer](https://bryanconradhart.github.io/strix-halo-server/install/ai-toolbox-cockpit.html) generates an install bundle for the two things worth deciding before first boot: authorizing your SSH keys for headless login, and turning on automatic OS updates. It shows the exact commands and works during a bare-metal install or later on a running system.
+
 ## Use
 
 After signing in, run:
@@ -43,8 +47,7 @@ The app is installed from the latest upstream revision available when the image 
 Update the operating system image with bootc:
 
 ```bash
-sudo bootc upgrade
-sudo systemctl reboot
+sudo bootc upgrade --apply
 ```
 
 To pin a specific build, switch to its versioned image tag:
@@ -55,3 +58,5 @@ sudo systemctl reboot
 ```
 
 See the [published image page](https://github.com/BryanConradHart/strix-halo-server/pkgs/container/strix-halo-server-ai-toolbox-cockpit) for available tags. New image builds install the latest upstream Cockpit revision available at build time.
+
+The image health-checks each boot after an update and rolls back automatically if the update turns out to be broken — see [Automatic rollback after a failed update](../../README.md#automatic-rollback-after-a-failed-update). To have updates apply themselves inside a quiet window instead of running `bootc upgrade` by hand, enable the "Automatic OS updates" scenario in the [installation customizer](https://bryanconradhart.github.io/strix-halo-server/install/ai-toolbox-cockpit.html).
