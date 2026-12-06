@@ -14,10 +14,13 @@ modules:
         destination: /usr/libexec/lemonade-server-enroll.sh
       - source: 90-lemonade-setup-notice.sh
         destination: /etc/profile.d/90-lemonade-setup-notice.sh
+      - source: greenboot-check-lemonade.sh
+        destination: /usr/lib/greenboot/check/required.d/95-purpose-check.sh
 
   - type: script
     snippets:
       - chmod 0755 /usr/libexec/lemonade-server-enroll.sh
+      - chmod 0755 /usr/lib/greenboot/check/required.d/95-purpose-check.sh
 
   - type: systemd
     system:

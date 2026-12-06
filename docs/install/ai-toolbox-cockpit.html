@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>AI Toolbox Cockpit installation customizer</title>
+  <link rel="stylesheet" href="../assets/install-customizer.css">
+</head>
+<body>
+  <main>
+    <h1>AI Toolbox Cockpit installation customizer</h1>
+    <p id="intro"></p>
+    <p class="hint warning">Every value stays in this browser: the page never submits, transmits, or stores what you enter. The generated files contain your credentials; keep them private.</p>
+
+    <form id="scenario-form" onsubmit="return false">
+      <div id="scenarios"></div>
+    </form>
+
+    <p id="errors" class="error" role="alert" hidden></p>
+
+    <section id="result" class="card" aria-live="polite">
+      <p class="hint live-note">Updates live as you edit the form above.</p><h2>Install bundle</h2>
+      <p class="hint" id="bundle-empty">Enable a scenario above to generate your files.</p>
+      <p id="bundle-intro" hidden>Download the .zip: it contains <code>install.sh</code> and every file below. Run it from a live environment right after <code>bootc install to-disk</code>, passing the installed root partition (find it with <code>lsblk</code>, never the whole disk):
+      <div id="quick-block"></div>
+      <p class="zip-line"><a id="download-zip" class="button" download>Download .zip bundle</a></p>
+      <p class="hint">See the <a href="https://github.com/BryanConradHart/strix-halo-server/blob/main/variants/ai-toolbox-cockpit/README.md">variant README</a> for the full install flow.</p>
+
+      <div id="bundle-files" hidden>
+        <hr class="section-rule">
+
+        <h3>Generated files</h3>
+        <p class="hint">Prefer to do it by hand? Each file is below with its own Copy and Download buttons. <code>install.sh</code> does the same installs for you.</p>
+        <div id="sec-custom" hidden></div>
+        <div id="sec-volume" hidden></div>
+        <div id="sec-env" hidden></div>
+        <div id="sec-other" hidden></div>
+        <div id="script-block" hidden></div>
+      </div>
+    </section>
+  </main>
+  <script src="../assets/install-customizer-ssh.js"></script>
+  <script src="../assets/install-customizer-auto-update.js"></script>
+  <script>
+    window.CUSTOMIZER_SPEC = {
+      title: "AI Toolbox Cockpit installation customizer",
+      unit: "ai-toolbox-cockpit",
+      bundleName: "ai-toolbox-cockpit-custom.zip",
+      intro: "Prepare install-time customizations for the AI Toolbox Cockpit image. This image has no service drop-ins to configure, so the scenarios here are the host-level ones: authorize SSH keys before first boot and turn on automatic OS updates. Leave a scenario off and it changes nothing.",
+      scenarios: [
+        window.customizerSshKeys(),
+        window.customizerAutoUpdate(),
+      ],
+    };
+  </script>
+  <script src="../assets/install-customizer.js"></script>
+  <script>buildCustomizerPage();</script>
+</body>
+</html>
