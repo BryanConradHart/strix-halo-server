@@ -6,7 +6,7 @@ Image: `ghcr.io/bryanconradhart/strix-halo-server`
 
 ## Install
 
-This image is not meant to be installed directly. It is the clean Strix platform that the other variants here build on — install one of those instead, each with its own installation customizer. If you do need to boot the base itself (for example to test a hardware configuration change), the root [installation instructions](../../README.md#install) apply with `ghcr.io/bryanconradhart/strix-halo-server` as the image.
+This image is not meant to be installed directly. It is the clean Strix platform that the other variants here build on — install one of those instead, each with its own installation customizer. If you do need to boot the base itself (for example to test a hardware configuration change), the [manual install commands](../../README.md#manual-install) apply with `ghcr.io/bryanconradhart/strix-halo-server` as the image.
 
 ## Wireless connectivity
 
@@ -40,22 +40,10 @@ sudo systemctl daemon-reload
 sudo systemctl start hello.service
 ```
 
+## Customizing by extending this image
+
+This image exists to be extended. Point a [BlueBuild](https://blue-build.org/) recipe at it to get the Strix hardware configuration as a blank slate for your own image — packages, files, units, and services are baked in, so every install arrives already configured; see [Customizing by extending an image](../../README.md#customizing-by-extending-an-image) in the root README. The variants in this repository are working examples of exactly that.
+
 ## Updates
 
-After installation, upgrades are handled through bootc. Check the current image state and upgrade to the newest build:
-
-```bash
-sudo bootc status
-sudo bootc upgrade --apply
-```
-
-To switch directly to a specific image tag:
-
-```bash
-sudo bootc switch --transport registry ghcr.io/bryanconradhart/strix-halo-server:vYYYY.MM.DD-HHMMSS-rRUN_NUMBER
-sudo systemctl reboot
-```
-
-Each build publishes a `latest` tag and a versioned tag in the form `vYYYY.MM.DD-HHMMSS-rRUN_NUMBER`. See the [published image page](https://github.com/BryanConradHart/strix-halo-server/pkgs/container/strix-halo-server) for available tags.
-
-The image health-checks each boot after an update and rolls back automatically if the update turns out to be broken — see [Automatic rollback after a failed update](../../README.md#automatic-rollback-after-a-failed-update). Automatic OS updates are opt-in; see [Automatic OS updates](../../README.md#automatic-os-updates-optional-off-by-default).
+For updating the OS image, pinning a build, automatic OS updates, and rollback, see [Updates](../../README.md#updates). Each build publishes a `latest` tag and a versioned tag in the form `vYYYY.MM.DD-HHMMSS-rRUN_NUMBER`; see the [published image page](https://github.com/BryanConradHart/strix-halo-server/pkgs/container/strix-halo-server) for available tags.

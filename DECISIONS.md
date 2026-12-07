@@ -14,13 +14,13 @@ Quadlet `Environment=` keys merge per variable across drop-ins, which makes them
 
 ### Decision
 
-Image units bake only non-secret stable defaults as `Environment=`. Setup scripts write machine-specific values (URLs, tokens, API keys, encryption keys) to a `0600` root-only `EnvironmentFile` referenced by the image unit.
+Image units bake only non-secret stable defaults as `Environment=`. The installation customizer writes machine-specific values (URLs, tokens, API keys, encryption keys) to a `0600` root-only `EnvironmentFile` referenced by the image unit; where a service cannot start without a secret that the user did not supply, a small first-boot unit generates one into the env file once (and never overwrites an existing file).
 
 ### Rationale
 
 - The Quadlet generator translates `Environment=NAME=VALUE` into `--env NAME=VALUE` arguments on the generated service's `ExecStart`. Those values are visible to any local user via `systemctl cat`, `systemctl show -p ExecStart`, `ps`, and `/proc/<pid>/cmdline`. `EnvironmentFile=` puts only the file path on the command line; values stay in the root-only file.
-- The env file's existence is the setup-complete signal: units gate on `ConditionPathExists=` and the login offer checks the same file. A file is a clean boolean; drop-ins are user customization territory where existence is ambiguous.
-- Ownership separation: setup rewrites the env file wholesale, so it is safe to regenerate; user overrides use the systemd layering mechanism instead. A non-secret override is a single `Environment=` line in a `20-` drop-in, since podman applies `--env` after `--env-file` and inline values therefore win per variable. Only secret overrides need the heavier form — a user-owned env file referenced by the drop-in, where later-`EnvironmentFile` precedence makes it win. The env-file indirection exists solely to keep values out of `ExecStart`, so it is not applied to values with no confidentiality requirement.
+- The env file stays the natural home for machine-specific values even without interactive setup: it is a clean boolean for gating (units that genuinely cannot run without a credential gate on `ConditionPathExists=`), it keeps values out of `ExecStart`, and the customizer writes its contents the same way for a fresh install and for a running system.
+- Ownership separation: the env file holds only generated or customizer-written values, so it is safe to regenerate; user overrides use the systemd layering mechanism instead. A non-secret override is a single `Environment=` line in a `20-` drop-in, since podman applies `--env` after `--env-file` and inline values therefore win per variable. Only secret overrides need the heavier form — a user-owned env file referenced by the drop-in, where later-`EnvironmentFile` precedence makes it win. The env-file indirection exists solely to keep values out of `ExecStart`, so it is not applied to values with no confidentiality requirement.
 - The same reasoning covers SMB share credentials in a generated `.volume` file: Quadlet turns `[Volume] Options=` into `--opt o=...` on the volume service's `ExecStart`, so an inline `password=` would be readable with `systemctl cat`, `ps`, and `podman volume inspect`. The customizer writes a `0600` root-only `credentials=` file instead, which also sidesteps `mount.cifs`'s inability to parse a password containing a comma on the command line.
 
 ## 0002. Arcane variants build on the published single-purpose-os images
@@ -51,8 +51,8 @@ Installation uses bootc alone: `bootc switch` on an existing bootc system, and `
 ### Rationale
 
 - `bootc install` applies the image's own configuration (kernel arguments, files) directly; installing via an ostree/Butane bootstrap and switching later did not reliably apply image-declared kargs.
-- One installation mechanism removes the parallel provisioning surface: the builder utility duplicated what the interactive first-login setup and Quadlet drop-ins already do, and it required its own credential-handling requirements.
-- Machine-local customization during install is covered by placing drop-in files into the installed system's `/etc` before first reboot; secrets never go into drop-ins, only into root-only env files, and they can be supplied either at install time through the installation customizer or later during first-login setup.
+- One installation mechanism removes the parallel provisioning surface: the builder utility duplicated what the installation customizer and Quadlet drop-ins already do, and it required its own credential-handling requirements.
+- Machine-local customization during install is covered by placing drop-in files into the installed system's `/etc` before first reboot; secrets never go into drop-ins, only into root-only env files, and they can be supplied either at install time through the installation customizer or later on the running system.
 - The GitHub Pages site that once hosted the Butane builder now hosts per-variant installation customizers, which assemble a `20-custom.conf` (and a root-only env file for secrets) for the same install-time placement; they run entirely in the browser and transmit nothing. The generated `install.sh` obeys the offline-install constraints recorded in single-purpose-os ([decision 0006](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md), [decision 0007](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md)).
 - Fedora's bootc docs treat bootc-image-builder disk images (ISO/raw/qcow2) as the more common provisioning path, but uCore has no interactive installer to boot, so a forked installer would be ours to build and maintain. Users who need machine images can run bootc-image-builder themselves; we don't publish or maintain those artifacts.
 
@@ -69,7 +69,7 @@ Images provision a `core` user (wheel/sudo) with the temporary password `core` a
 ### Rationale
 
 - A console password is the simplest usable first login for interactive bare-metal installs; forced rotation means the well-known default is never a standing credential.
-- Copying the installer key to `core` keeps headless installs working for the account that owns the home directory and setup flow, without inventing a new key-provisioning mechanism.
+- Copying the installer key to `core` keeps headless installs working for the account that owns the home directory, without inventing a new key-provisioning mechanism.
 
 ## 0005. Greenboot mechanism and auto-update are inherited from single-purpose-os
 

@@ -1,13 +1,12 @@
 [Unit]
 Description=Lemonade Server
-ConditionPathExists=/etc/lemonade/server.env
 Requires=podman.socket
 After=podman.socket
 
 [Container]
 Image=ghcr.io/lemonade-sdk/lemonade-server:latest
 ContainerName=lemonade-server
-EnvironmentFile=/etc/lemonade/server.env
+EnvironmentFile=-/etc/lemonade/server-user.env
 PublishPort=13305:13305
 AddDevice=/dev/kfd
 AddDevice=/dev/dri

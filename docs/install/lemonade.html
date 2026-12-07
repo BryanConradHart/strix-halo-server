@@ -21,22 +21,22 @@
 
     <section id="result" class="card" aria-live="polite">
       <p class="hint live-note">Updates live as you edit the form above.</p><h2>Install bundle</h2>
-      <p class="hint" id="bundle-empty">Enable a scenario above to generate your files.</p>
-      <p id="bundle-intro" hidden>Download the .zip: it contains <code>install.sh</code> and every file below. Run it from a live environment right after <code>bootc install to-disk</code>, passing the installed root partition (find it with <code>lsblk</code>, never the whole disk):
+      <div id="mode-field" hidden></div>
+      <p id="bundle-intro" hidden></p>
       <div id="quick-block"></div>
       <p class="zip-line"><a id="download-zip" class="button" download>Download .zip bundle</a></p>
-      <p class="hint">See the <a href="https://github.com/BryanConradHart/strix-halo-server/blob/main/variants/lemonade/README.md#install-with-customization">variant README</a> for the full install flow.</p>
+      <div id="script-block" hidden></div>
+      <p class="hint">See the <a href="https://github.com/BryanConradHart/strix-halo-server/blob/main/variants/lemonade/README.md#customization">variant README</a> for the full install flow.</p>
 
       <div id="bundle-files" hidden>
         <hr class="section-rule">
 
         <h3>Generated files</h3>
-        <p class="hint">Prefer to do it by hand? Each file is below with its own Copy and Download buttons. <code>install.sh</code> does the same installs for you.</p>
+        <p class="hint">Prefer to do it by hand? Each file is below with its own Copy and Download buttons. The script above does the same installs for you.</p>
         <div id="sec-custom" hidden></div>
         <div id="sec-volume" hidden></div>
         <div id="sec-env" hidden></div>
         <div id="sec-other" hidden></div>
-        <div id="script-block" hidden></div>
       </div>
     </section>
   </main>
@@ -47,21 +47,21 @@
     window.CUSTOMIZER_SPEC = {
       title: "Lemonade Server installation customizer",
       unit: "lemonade-server",
+      image: "ghcr.io/bryanconradhart/strix-halo-server-lemonade",
       bundleName: "lemonade-custom.zip",
       envFile: { path: "/etc/lemonade/server-user.env", localName: "server-user.env" },
-      intro: "Build a <code>20-custom.conf</code> drop-in for the Lemonade Server service by filling in the scenarios you need. Leave a scenario off and first-login setup will ask for it instead.",
+      intro: "Build a <code>20-custom.conf</code> drop-in for the Lemonade Server service by filling in the scenarios you need. The server runs with no customization, but setting an API key is recommended before exposing the API beyond loopback; turn off a scenario and the default applies.",
       scenarios: [
         {
           id: "api-key",
           title: "API key",
-          description: "Clients must send this bearer key to use the API. Without a key the API is unauthenticated, so set one before exposing the port beyond loopback. Setup generates one unless you supply it here. The key goes in a root-only environment file, not the drop-in.",
+          description: "Clients must send this bearer key to use the API. Without a key the API is unauthenticated, so set one before exposing the port beyond loopback. The key goes in a root-only environment file, not the drop-in.",
           fields: [
             { key: "key", label: "API key (at least 32 characters)", type: "secret", pattern: "[A-Za-z0-9_-]{32,}", patternMessage: "Use at least 32 letters, numbers, underscores, or hyphens.", generate: () => randomHex(32), generateLabel: "Generate a key" },
           ],
-          build: () => ({
-            container: ["EnvironmentFile=/etc/lemonade/server-user.env"],
-            env: ["LEMONADE_API_KEY=${key}"],
-          }),
+          // The shipped unit already declares EnvironmentFile=-/etc/lemonade/server-user.env,
+          // so only the file's contents belong here.
+          build: () => ({ env: ["LEMONADE_API_KEY=${key}"] }),
         },
         {
           id: "port",
