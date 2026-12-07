@@ -14,31 +14,20 @@ Lightweight, reproducible bootc images for AMD Strix Halo systems, tuned for loc
 
 ## Install
 
-Choose a variant from the table and copy its image reference. Use that image in one of the following options. After installation, visit the variant's README for setup offered after login and application-specific instructions.
+Choose a variant from the [Available images](#available-images) table and open its README. Each variant's README points at its **installation customizer**, which is the paved path onto the image: you fill in the machine-specific values (URLs, tokens, keys) in your browser, pick fresh install or bootc switch, and download a bundle that performs the whole install for you. Even with nothing filled in the bundle installs the image with its built-in defaults. Customization is recommended for every variant and required for some (for example an agent that needs an enrollment token that only exists after you enroll elsewhere).
 
-### 1. Switch an existing bootc system
+### Manual install
 
-On a system managed by bootc, replace `IMAGE_FROM_TABLE` with the image from the table, then switch and reboot:
+If you prefer to roll your own install, these raw commands are a starting point: they are exactly what the customizer bundles run.
+
+Switch an existing bootc system onto an image and reboot:
 
 ```bash
 sudo bootc switch --transport registry IMAGE_FROM_TABLE:latest
 sudo systemctl reboot
 ```
 
-### 2. Bare-metal installation
-
-Create a bootable USB and boot the Strix Halo Server from it. We recommend the [Fedora Workstation Live image](https://fedoraproject.org) because it has a desktop environment so you can access the instructions on the same system.
-Once the live desktop starts, connect to the network and open a terminal.
-
-Identify the computer's internal target drive:
-
-```bash
-lsblk -o NAME,SIZE,MODEL,TYPE,MOUNTPOINTS
-```
-
-Check the drive's name, size, and model carefully. The next command erases the selected drive; use the whole drive (for example, `/dev/nvme0n1`), not a partition (such as `/dev/nvme0n1p1`), and do not select the live USB.
-
-Choose a variant from the [Available images](#available-images) table and copy its image reference. Replace `IMAGE_FROM_TABLE` with that image reference and `/dev/REPLACE_WITH_TARGET_DISK` with your target drive's device path:
+Or install onto a fresh disk from a live environment. Identify the drive with `lsblk -o NAME,SIZE,MODEL,TYPE,MOUNTPOINTS` — the command below erases it, so use the whole drive (for example, `/dev/nvme0n1`), not a partition (such as `/dev/nvme0n1p1`), and do not select the live USB:
 
 ```bash
 sudo podman run --rm --privileged --pid=host \
@@ -49,58 +38,7 @@ sudo podman run --rm --privileged --pid=host \
   bootc install to-disk --wipe --generic-image /dev/REPLACE_WITH_TARGET_DISK
 ```
 
-*(Optional)* To add an SSH public key for headless login on first boot, pass your key file into the container and include `--root-ssh-authorized-keys`. The key authorizes root, and first boot also installs it for `core`, so you can sign in as either. If you don't have a key pair yet, create one first with `ssh-keygen -t ed25519` and use the generated `.pub` file:
-
-```bash
-sudo podman run --rm --privileged --pid=host \
-  -v /var/lib/containers:/var/lib/containers \
-  -v /dev:/dev \
-  -v "$HOME/.ssh/id_ed25519.pub:/tmp/key.pub:ro" \
-  --security-opt label=type:unconfined_t \
-  IMAGE_FROM_TABLE:latest \
-  bootc install to-disk --wipe --generic-image \
-  --root-ssh-authorized-keys /tmp/key.pub \
-  /dev/REPLACE_WITH_TARGET_DISK
-```
-
-When the installer finishes, remove the live USB and restart the computer:
-
-```bash
-sudo systemctl reboot
-```
-
-On first boot, sign in at the login prompt as `core` with the temporary password `core`. You will immediately be prompted to choose a new password. Once your password is updated, see the selected variant's README for its post-login setup and application instructions.
-
-
-#### After installation
-
-To switch to a different image later, use `bootc` as described in [Switch an existing bootc system](#1-switch-an-existing-bootc-system).
-
-### Customizing by extending an image (advanced)
-
-Customizations that suit an image — packages, files, units, services — are best baked in by building your own [BlueBuild](https://blue-build.org/) image on top of one of ours. Baked configuration travels with the image: a new install arrives already configured. For advanced users; the variants here are working examples of extending the [single-purpose-os](https://github.com/BryanConradHart/single-purpose-os) images, and the [BlueBuild setup guide](https://blue-build.org/how-to/setup/) covers the CI side.
-
-A minimal recipe (`recipes/home-lab.yml`):
-
-```yaml
-name: home-lab
-base-image: ghcr.io/bryanconradhart/strix-halo-server
-image-version: latest
-modules:
-  - type: dnf
-    install:
-      packages:
-        - htop
-```
-
-Publish to your own registry, then point the host at your image once, and follow the existing installation instructions for the variant you extended:
-
-```bash
-sudo bootc switch --transport registry ghcr.io/YOUR_GITHUB_USER/home-lab:latest
-sudo systemctl reboot
-```
-
-Your image inherits our kernel arguments, hardware configuration, services, and setup scripts, and picks up our changes whenever you rebuild on a newer `image-version`.
+After a fresh install, reboot, remove the live environment, and sign in as `core` with the temporary password `core`; you choose a new password at first login. Place the customization files from the variant's customizer in `/etc` (the customizer names the exact paths), then restart the variant's service. On a bootc system `/etc` survives a switch, so the files may be placed before or after rebooting.
 
 ### Customizing services with Quadlet drop-ins
 
@@ -142,7 +80,7 @@ sudo install -D -m 0600 service-user.env \
 sudo umount /mnt/newroot
 ```
 
-Drop-ins can also be added to a running system. Name your drop-ins `20-` or higher so they sort after the ones setup creates: setup regenerates its own files, and yours are never touched.
+Drop-ins can also be added to a running system, and take effect after `sudo systemctl daemon-reload` and a restart of the affected service. Name your drop-ins `20-` or higher so they sort after any the image ships.
 
 Gotchas:
 
@@ -154,9 +92,35 @@ Gotchas:
 - Inline `Environment=` entries are applied after all env files, so they override any file value.
 - Don't put credentials in inline `Environment=` values; keep them in a file referenced by `EnvironmentFile=`. Inline values can be read back with `systemctl show` or from the process list.
 - Write an env file before the drop-in that references it — the service won't start if the file is missing.
-- Bring a setting into your own drop-in only when you intend to change it. Re-declaring the shipped unit or a setup-created drop-in just to edit one line freezes the rest of that layer against future updates.
+- Bring a setting into your own drop-in only when you intend to change it. Re-declaring the shipped unit or another drop-in just to edit one line freezes the rest of that layer against future updates.
 
-Each installable variant README links to an installation customizer page that builds these files for the common scenarios interactively, including the copy commands for a bare-metal install.
+Each installable variant README links to an installation customizer page that builds these files for the common scenarios, with commands for a bare-metal install or for applying them to a running system.
+
+### Customizing by extending an image
+
+Drop-ins customize one host at a time. If you have a registry you control, baking your customization into your own image is often the better option: build a [BlueBuild](https://blue-build.org/) image on top of one of ours and your packages, files, units, and settings travel with the image, so every new install arrives already configured and there is nothing to reapply on each host. This is what [strix-halo-server](https://github.com/BryanConradHart/strix-halo-server) itself does on top of [single-purpose-os](https://github.com/BryanConradHart/single-purpose-os). Use the customizer or drop-ins for host-specific values and secrets; bake in anything that should be identical on every machine. The [BlueBuild setup guide](https://blue-build.org/how-to/setup/) covers the CI side.
+
+A minimal recipe (`recipes/home-lab.yml`):
+
+```yaml
+name: home-lab
+base-image: ghcr.io/bryanconradhart/strix-halo-server
+image-version: latest
+modules:
+  - type: dnf
+    install:
+      packages:
+        - htop
+```
+
+Publish to your own registry, then point the host at your image once, and follow the existing installation instructions for the variant you extended:
+
+```bash
+sudo bootc switch --transport registry ghcr.io/YOUR_GITHUB_USER/home-lab:latest
+sudo systemctl reboot
+```
+
+Your image inherits our kernel arguments, hardware configuration, services, and default settings, and picks up our changes whenever you rebuild on a newer `image-version`.
 
 ## Updates
 
@@ -164,6 +128,13 @@ Routine updates require no reinstallation. To update now — stage the newest im
 
 ```bash
 sudo bootc upgrade --apply
+```
+
+To pin a specific build, switch to its versioned tag (`vYYYY.MM.DD-HHMMSS-rRUN_NUMBER`) instead of `latest`:
+
+```bash
+sudo bootc switch --transport registry IMAGE_FROM_TABLE:vYYYY.MM.DD-HHMMSS-rRUN_NUMBER
+sudo systemctl reboot
 ```
 
 ### Automatic OS updates (optional, off by default)

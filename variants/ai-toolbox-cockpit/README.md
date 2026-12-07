@@ -6,31 +6,17 @@ Image: `ghcr.io/bryanconradhart/strix-halo-server-ai-toolbox-cockpit`
 
 ## Install
 
-On a system already managed by bootc, switch to this image and reboot:
+Use the [installation customizer](https://bryanconradhart.github.io/strix-halo-server/install/ai-toolbox-cockpit.html): the paved path onto this image. It generates the install script and files that carry your host-specific configuration, and it supports both fresh bare-metal installs and `bootc switch` onto a machine already running any bootc image.
 
-```bash
-sudo bootc switch --transport registry ghcr.io/bryanconradhart/strix-halo-server-ai-toolbox-cockpit:latest
-sudo systemctl reboot
-```
+Once the machine is running, start the app from the signed-in user's shell as shown in [Use](#use) — there is no host-wide service to configure.
 
-For a clean installation on new hardware, boot a live environment such as the [Fedora Workstation Live image](https://fedoraproject.org), connect to the network, and install the image directly onto the target drive. Identify the drive with `lsblk -o NAME,SIZE,MODEL,TYPE,MOUNTPOINTS` — the command below erases it, so double-check the device path and do not select the live USB:
+## Customization
 
-```bash
-sudo podman run --rm --privileged --pid=host \
-  -v /var/lib/containers:/var/lib/containers \
-  -v /dev:/dev \
-  --security-opt label=type:unconfined_t \
-  ghcr.io/bryanconradhart/strix-halo-server-ai-toolbox-cockpit:latest \
-  bootc install to-disk --wipe --generic-image /dev/REPLACE_WITH_TARGET_DISK
-```
+The [installation customizer](https://bryanconradhart.github.io/strix-halo-server/install/ai-toolbox-cockpit.html) builds an install bundle for the two things worth deciding before first boot: authorizing your SSH keys for headless login, and turning on automatic OS updates.
 
-Reboot, then sign in as `core` with the temporary password `core` and choose a new password. For a headless install, mount your public key into the container with `-v "$HOME/.ssh/id_ed25519.pub:/tmp/key.pub:ro"` and add `--root-ssh-authorized-keys /tmp/key.pub` to the install command; the key authorizes root, and first boot also installs it for `core`. See the root [installation instructions](../../README.md) for the full details.
+If you would rather the customization live in the image itself, so every host is configured identically and nothing is reapplied per machine, build your own image on top of this one and bake it in; see [Customizing by extending an image](../../README.md#customizing-by-extending-an-image). That is the better choice when you have a registry you control.
 
-There is no first-boot enrollment or host-wide setup; start the app from the signed-in user's shell as shown in [Use](#use).
-
-## Install with customization
-
-The [installation customizer](https://bryanconradhart.github.io/strix-halo-server/install/ai-toolbox-cockpit.html) generates an install bundle for the two things worth deciding before first boot: authorizing your SSH keys for headless login, and turning on automatic OS updates. It shows the exact commands and works during a bare-metal install or later on a running system.
+To change the configuration later, regenerate the bundle and run its `apply.sh` again — it backs up any file it replaces and keeps anything outside the bundle untouched.
 
 ## Use
 
@@ -44,19 +30,4 @@ The app is installed from the latest upstream revision available when the image 
 
 ## Updates
 
-Update the operating system image with bootc:
-
-```bash
-sudo bootc upgrade --apply
-```
-
-To pin a specific build, switch to its versioned image tag:
-
-```bash
-sudo bootc switch --transport registry ghcr.io/bryanconradhart/strix-halo-server-ai-toolbox-cockpit:vYYYY.MM.DD-HHMMSS-rRUN_NUMBER
-sudo systemctl reboot
-```
-
-See the [published image page](https://github.com/BryanConradHart/strix-halo-server/pkgs/container/strix-halo-server-ai-toolbox-cockpit) for available tags. New image builds install the latest upstream Cockpit revision available at build time.
-
-The image health-checks each boot after an update and rolls back automatically if the update turns out to be broken — see [Automatic rollback after a failed update](../../README.md#automatic-rollback-after-a-failed-update). To have updates apply themselves inside a quiet window instead of running `bootc upgrade` by hand, enable the "Automatic OS updates" scenario in the [installation customizer](https://bryanconradhart.github.io/strix-halo-server/install/ai-toolbox-cockpit.html).
+For updating the OS image, pinning a build, automatic OS updates, and rollback, see [Updates](../../README.md#updates). New image builds install the latest upstream Cockpit revision available at build time. See the [published image page](https://github.com/BryanConradHart/strix-halo-server/pkgs/container/strix-halo-server-ai-toolbox-cockpit) for available tags.

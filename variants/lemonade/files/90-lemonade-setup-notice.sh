@@ -1,29 +1,10 @@
-# Setup is offered when a required value is missing. Missing means absent from
-# the setup env file and unresolvable from any Quadlet drop-in, so a value the
-# user supplies through a drop-in never triggers the offer. The env file is
-# root-only, so completeness is checked by the setup script itself. Without
-# passwordless sudo, fall back to offering setup whenever the file is absent.
-if [ -t 0 ] && [ -t 1 ]; then
-  if sudo -n /usr/libexec/lemonade-server-enroll.sh --check 2>/dev/null; then
-    incomplete=true
-  elif [ ! -e /etc/lemonade/server.env ]; then
-    incomplete=true
-  else
-    incomplete=false
-  fi
-else
-  incomplete=false
-fi
-
-if $incomplete; then
-  printf '\nLemonade Server setup is not complete.\n'
-  printf 'Run setup now? [Y/n] '
-  if IFS= read -r answer &&
-    case "$answer" in ''|y|Y|yes|YES) true ;; *) false ;; esac; then
-    if ! sudo /usr/libexec/lemonade-server-enroll.sh; then
-      printf 'Lemonade setup did not complete. Rerun it with: sudo /usr/libexec/lemonade-server-enroll.sh\n' >&2
-    fi
-  else
-    printf 'Setup deferred. It will be offered again at your next login. To run it now: sudo /usr/libexec/lemonade-server-enroll.sh\n'
-  fi
+# Lemonade starts without a key (the API is then unauthenticated), so there is
+# nothing to complete for the service to run. This notice only reminds an
+# interactive login to set an API key when none is configured yet, because an
+# unauthenticated API must not be reachable beyond loopback. It runs nothing.
+if [ -t 0 ] && [ -t 1 ] && ! grep -qs '^LEMONADE_API_KEY=' /etc/lemonade/server-user.env; then
+  printf '\nLemonade Server is running without an API key: the API is unauthenticated.\n'
+  printf 'Keep it on loopback, or add a key via the customizer:\n'
+  printf 'https://bryanconradhart.github.io/strix-halo-server/install/lemonade.html\n'
+  printf 'The generated files can be applied during install or on this running machine.\n'
 fi
