@@ -85,3 +85,18 @@ The greenboot packages, enabled health-check service, tiered checks, and the dis
 
 - One definition of the mechanism means spos users and strix users get identical rollback semantics and any fix lands in both without drift, following the same inheritance pattern as decision 0002 for the Arcane service stack.
 - Service checks are the only Strix-specific piece because "the purpose is running" differs per variant; shipping them per variant keeps each check next to the unit it checks.
+
+## 0006. Rootless project support is inherited from single-purpose-os, not redefined here
+
+### Context
+
+The Arcane variants in this repository are thin overlays on the published single-purpose-os Arcane images (decision 0002): they add Strix Halo hardware configuration and nothing else. single-purpose-os [decision 0010](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md) adds rootless project support to those Arcane images by baking in linger, a subuid/subgid range, and the user `podman.socket` for `core`, and mounting the rootless socket into the agent and manager.
+
+### Decision
+
+The Strix Halo Arcane variants inherit rootless project support entirely through the single-purpose-os images they extend; no linger, socket, or unit changes are made in this repository. The Strix-specific `accelerator-groups.rules` already place `/dev/kfd`, `/dev/dri/renderD*`, and `/dev/accel/*` in the `video` group at mode `0660`, and `core` is a member of `video` (provisioned by single-purpose-os), so rootless `core` containers can reach the GPU and NPU devices without further change.
+
+### Rationale
+
+- Redefining rootless support here would duplicate the single-purpose-os mechanism across two repositories and risk drift, the same reason greenboot and auto-update are inherited (decision 0005).
+- The device-group rules are already correct for rootless access, so no Strix-specific addition is needed; recording this so a future reader does not mistake the absence of rootless config here for an omission.
