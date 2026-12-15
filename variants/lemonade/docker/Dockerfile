@@ -45,6 +45,13 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends podman-remote && \
     rm -rf /var/lib/apt/lists/*
 
+# Lemonade v2026.50.10 checks for `podman`; route that name to the host client.
+RUN printf '%s\n' \
+      '#!/bin/sh' \
+      'exec /usr/bin/podman-remote "$@"' \
+      > /usr/local/bin/podman && \
+    chmod 0755 /usr/local/bin/podman
+
 USER 10001
 
 EXPOSE 13305

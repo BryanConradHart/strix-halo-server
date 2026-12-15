@@ -72,6 +72,7 @@ jobs:
       - name: Smoke-test container binaries
         run: |
           docker run --rm --entrypoint /bin/sh lemonade-server-halo:pr-test -c "
+            podman --version &&
             podman-remote --version &&
             lemonade --version &&
             id -u | grep -q '^10001$'
