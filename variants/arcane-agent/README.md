@@ -4,8 +4,6 @@ This image adds the Arcane agent to the clean Strix Halo image. The agent connec
 
 The agent also mounts the host system D-Bus socket to control rootful systemd services, and shares the writable `/etc/containers/systemd` directory where Podman installs Quadlets.
 
-The image supports both **rootful and rootless** projects: the agent mounts the rootful Podman socket and the `core` user's rootless Podman socket (enabled by lingering at boot), so Arcane Manager can deploy and manage rootless projects headlessly.
-
 Image: `ghcr.io/bryanconradhart/strix-halo-server-arcane-agent`
 
 This image extends [single-purpose-os-arcane-agent](https://github.com/BryanConradHart/single-purpose-os/blob/main/variants/arcane-agent/README.md) with the Strix Halo hardware configuration.

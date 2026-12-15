@@ -4,8 +4,6 @@ This image adds Arcane Manager for administering local and remote container envi
 
 For rootful Podman systemd and Quadlet management, the manager runs as root in its container, mounts the host system D-Bus socket, and shares the writable `/etc/containers/systemd` directory used for installed Quadlets. Treat manager access as privileged host administration.
 
-The image supports both **rootful and rootless** projects: the manager mounts the rootful Podman socket and the `core` user's rootless Podman socket (enabled by lingering at boot), so Arcane can deploy and manage rootless projects headlessly.
-
 Image: `ghcr.io/bryanconradhart/strix-halo-server-arcane-manager`
 
 This image extends [single-purpose-os-arcane-manager](https://github.com/BryanConradHart/single-purpose-os/blob/main/variants/arcane-manager/README.md) with the Strix Halo hardware configuration.
