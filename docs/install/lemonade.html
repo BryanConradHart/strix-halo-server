@@ -76,10 +76,23 @@
         {
           id: "models",
           title: "Models on a host directory",
-          description: "Models are tens of gigabytes; the named volume keeps them inside <code>/var/lib/containers</code>. Move them to a host directory or external drive instead. Clearing the shipped volume list means restating the ones to keep, which this page does for you.",
+          description: "Models are tens of gigabytes; the named volume keeps them inside <code>/var/lib/containers</code>. Move them to a host directory or external drive instead. Clearing the shipped volume list means restating the ones to keep, which this page does for you. If the directory is on external storage, set its mount point below: Lemonade will not start against the empty underlying directory, and will retry every minute until the mount is present. Greenboot defers its service check if the external-storage service is still not running.",
           fields: [
             { key: "path", label: "Host directory for models", placeholder: "/srv/models", pattern: "/[^\\s]*", patternMessage: "Enter an absolute host path." },
+            { key: "mountpoint", label: "External filesystem mount point (optional)", placeholder: "/srv", required: false, pattern: "/[A-Za-z0-9._/-]*", patternMessage: "Use an absolute mount point with letters, numbers, dots, dashes, or slashes.", hint: "Must be this directory or a parent of the host directory above. Leave blank for storage that is always local." },
           ],
+          validate: (v) => {
+            if (!v.mountpoint) return [];
+            const normalize = (path) => path.replace(/\/+$/, "") || "/";
+            const path = normalize(v.path);
+            const mountpoint = normalize(v.mountpoint);
+            const hasDotSegments = (value) => value.split("/").some((part) => part === "." || part === "..");
+            if (mountpoint === "/" || hasDotSegments(path) || hasDotSegments(mountpoint) ||
+                !(path === mountpoint || path.startsWith(`${mountpoint}/`))) {
+              return [{ key: "mountpoint", message: "Choose a non-root mount point equal to or above the host directory, without . or .. path segments." }];
+            }
+            return [];
+          },
           build: (v) => ({
             container: [
               "Volume=",
@@ -89,6 +102,16 @@
               "Volume=lemonade-config:/opt/lemonade/.config/lemonade",
               `Volume=${v.path}:/opt/lemonade/models`,
             ],
+            ...(v.mountpoint ? {
+              unit: ["StartLimitIntervalSec=0"],
+              service: [
+                `ExecStartPre=/usr/bin/findmnt --mountpoint ${v.mountpoint.replace(/\/+$/, "") || "/"}`,
+                `Environment=SINGLE_PURPOSE_OS_EXTERNAL_MOUNTPOINT=${v.mountpoint.replace(/\/+$/, "") || "/"}`,
+                "Environment=SINGLE_PURPOSE_OS_EXTERNAL_STORAGE=1",
+                "Restart=always",
+                "RestartSec=60s",
+              ],
+            } : {}),
           }),
           dests: () => [
             { dest: "/opt/lemonade/.cache/huggingface", key: "path" },
@@ -101,7 +124,7 @@
         window.customizerVolumeMounts({
           id: "mounts",
           title: "Volume mounts",
-          description: "Give the server extra storage it needs: model files or datasets on a NAS, for example. Each mount is a named volume on the local disk or backed by an NFS or SMB share. Remote-backed mounts are emitted as Quadlet <code>.volume</code> files created automatically before the service starts, so there is no host setup to do after install. Add as many mounts as you need.",
+          description: "Give the server extra storage it needs: model files or datasets on a NAS, for example. Each mount is a named volume on the local disk or backed by an NFS or SMB share. Remote-backed mounts are emitted as Quadlet <code>.volume</code> files created automatically before the service starts. If a share is offline, Lemonade retries every minute; greenboot defers its service check if the external-storage service is still not running. An NFS mount may wait for its server. Add as many mounts as you need.",
           placeholder: "media-share",
           mountPlaceholder: "/srv/media",
           exportPlaceholder: ":/srv/nfs/media",

@@ -94,9 +94,25 @@ The Arcane variants in this repository are thin overlays on the published single
 
 ### Decision
 
-The Strix Halo Arcane variants inherit rootless project support entirely through the single-purpose-os images they extend; no linger, socket, or unit changes are made in this repository. The Strix-specific `accelerator-groups.rules` already place `/dev/kfd`, `/dev/dri/renderD*`, and `/dev/accel/*` in the `video` group at mode `0660`, and `core` is a member of `video` (provisioned by single-purpose-os), so rootless `core` containers can reach the GPU and NPU devices without further change.
+The Strix Halo Arcane variants inherit rootless project support entirely through the single-purpose-os images they extend; no linger, socket, or unit changes are made in this repository. single-purpose-os ensures the `core` linger marker at boot so it survives upgrades that preserve host `/var`. The Strix-specific `accelerator-groups.rules` already place `/dev/kfd`, `/dev/dri/renderD*`, and `/dev/accel/*` in the `video` group at mode `0660`, and `core` is a member of `video` (provisioned by single-purpose-os), so rootless `core` containers can reach the GPU and NPU devices without further change.
 
 ### Rationale
 
 - Redefining rootless support here would duplicate the single-purpose-os mechanism across two repositories and risk drift, the same reason greenboot and auto-update are inherited (decision 0005).
 - The device-group rules are already correct for rootless access, so no Strix-specific addition is needed; recording this so a future reader does not mistake the absence of rootless config here for an omission.
+
+## 0007. Retry custom external storage without rolling back the OS
+
+### Context
+
+The Lemonade installer allows model directories on host paths and adds NFS/SMB-backed Podman volumes. These dependencies may be offline when the host boots after a power outage. Starting a bind mount before its filesystem is mounted risks writing model files to the system disk, and the required greenboot service check could otherwise roll back an OS update before storage comes online.
+
+### Decision
+
+The Lemonade customizer uses the same fail-closed mountpoint check, delayed unlimited service retry, and greenboot deferral as single-purpose-os Arcane Manager ([decision 0011](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md)). For remote volumes, the generated service sets `Restart=always`, allows NFS to wait for its server, and retries failures from NFS/SMB mounts. The Strix Arcane Manager customizer copy follows the single-purpose-os behavior, including the greenboot deferral tradeoff when a remote volume is configured.
+
+### Rationale
+
+- Keeping startup safe at both host-path and remote-volume boundaries prevents model data from silently landing on the system disk and allows a late NAS or external disk to recover without a manual service restart.
+- The generic greenboot check cannot determine whether a remote volume or the application itself prevented startup. Deferring rollback for a customized remote volume keeps late storage from undoing an otherwise healthy OS update, at the cost of requiring the operator to inspect service logs if that application remains down.
+- The Arcane Manager customizer is copied into this repository for documentation and bundle generation, so keeping its mount behavior aligned with single-purpose-os prevents the same image from receiving different reliability guarantees depending on which site's customizer was used.
