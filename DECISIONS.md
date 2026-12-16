@@ -101,18 +101,18 @@ The Strix Halo Arcane variants inherit rootless project support entirely through
 - Redefining rootless support here would duplicate the single-purpose-os mechanism across two repositories and risk drift, the same reason greenboot and auto-update are inherited (decision 0005).
 - The device-group rules are already correct for rootless access, so no Strix-specific addition is needed; recording this so a future reader does not mistake the absence of rootless config here for an omission.
 
-## 0007. Retry custom external storage and preserve Greenboot failure
+## 0007. Retry unavailable network-backed Podman volumes
 
 ### Context
 
-The Lemonade installer allows model directories on host paths and adds NFS/SMB-backed Podman volumes. These dependencies may be offline when the host boots after a power outage. Starting a bind mount before its filesystem is mounted risks writing model files to the system disk. The service must retry safely, but Greenboot must still report a persistent startup failure: storage that is unavailable during an update boot may indicate a bad deployment, while ordinary boots have no rollback trigger.
+The Lemonade installer allows model directories on host paths and adds NFS/SMB-backed Podman volumes. A network share may be unavailable when the host boots. Relying on systemd's default start limit can leave the service stopped permanently after a transient share failure. The service must retry, while Greenboot must still report a persistent startup failure: unavailable storage during an update boot may indicate a bad deployment, while ordinary boots have no rollback trigger.
 
 ### Decision
 
-The Lemonade customizer uses the same fail-closed mountpoint check and delayed unlimited service retry as single-purpose-os Arcane Manager ([decision 0011](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md)). For remote volumes, the generated service sets `Restart=always`, allows NFS to wait for its server, and retries failures from NFS/SMB mounts. Greenboot uses its normal bounded service check and fails if the container remains down, regardless of storage configuration. On update boots this may trigger rollback; on ordinary boots, Greenboot retries and reports failure but cannot roll back without an armed trigger. The Strix Arcane Manager customizer copy follows the same behavior.
+The Lemonade and Arcane Manager customizers use NFS/SMB volume retries from single-purpose-os ([decision 0011](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md)). The generated service sets `Restart=always`, allows NFS to wait for its server, and retries failures from NFS/SMB mounts. Greenboot uses its normal bounded service check and fails if the container remains down. On update boots this may trigger rollback; on ordinary boots, Greenboot retries and reports failure but cannot roll back without an armed trigger. Host-directory customizations only bind the specified path; they do not manage host disk mounts.
 
 ### Rationale
 
-- Keeping startup safe at both host-path and remote-volume boundaries prevents model data from silently landing on the system disk and allows a late NAS or external disk to recover without a manual service restart.
-- External storage is normally present during an OS update; if the new deployment cannot use it, rolling back may restore the working configuration. For power-up after an outage, systemd continues retrying the service independently, and Greenboot's finite retries provide a warning without rolling back the unchanged deployment.
-- The Arcane Manager customizer is copied into this repository for documentation and bundle generation, so keeping its mount behavior aligned with single-purpose-os prevents the same image from receiving different reliability guarantees depending on which site's customizer was used.
+- The customizer does not identify or mount local drives because their device IDs and filesystems are host-specific; those mounts belong in host configuration or an image extension.
+- Network shares are normally available during an OS update; if the new deployment cannot use one, rolling back may restore the working configuration. After an outage, systemd continues retrying the service independently, and Greenboot's finite retries provide a warning without rolling back the unchanged deployment.
+- The Arcane Manager customizer is copied into this repository for documentation and bundle generation, so keeping its network-volume retry behavior aligned with single-purpose-os prevents the same image from receiving different reliability guarantees depending on which site's customizer was used.
