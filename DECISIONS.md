@@ -105,17 +105,17 @@ The Strix Halo Arcane variants inherit rootless project support entirely through
 
 ### Context
 
-The Lemonade installer allows model directories on host paths and adds NFS/SMB-backed Podman volumes. A network share may be unavailable when the host boots. systemd's short default restart delay can quickly exhaust the start-rate limit after fast failures, potentially leaving the service stopped. Restartable services need a paced retry delay, while Greenboot must still report a persistent startup failure: unavailable storage during an update boot may indicate a bad deployment, while ordinary boots have no rollback trigger.
+Variant installation customizers can add host-path directories or NFS/SMB-backed Podman volumes. A network share may be unavailable when the host boots. systemd's short default restart delay can quickly exhaust the start-rate limit after fast failures, potentially leaving the service stopped. Restartable services need a paced retry delay, while Greenboot must still report a persistent startup failure: unavailable storage during an update boot may indicate a bad deployment, while ordinary boots have no rollback trigger.
 
 ### Decision
 
-The Lemonade and Arcane Manager customizers use NFS/SMB volume retries from single-purpose-os ([decision 0011](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md)). All image-shipped services that restart set `RestartSec=10s`; the customizers do not override the service's restart mode, delay, start-rate limit, or finite startup timeout. A failed start is retried after the delay; a blocked mount remains subject to the service's startup timeout. Greenboot uses its normal bounded service check and fails if the container remains down. On update boots this may trigger rollback; on ordinary boots, Greenboot retries and reports failure but cannot roll back without an armed trigger. Host-directory customizations only bind the specified path; they do not manage host disk mounts.
+Lemonade and Arcane Manager currently expose the shared NFS/SMB volume customizer; any future variant using remote volumes inherits the same retry behavior ([decision 0011](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md)). All image-shipped services that restart set `RestartSec=10s`; the customizers do not override the service's restart mode, delay, start-rate limit, or finite startup timeout. A failed start is retried after the delay; a blocked mount remains subject to the service's startup timeout. Greenboot uses its normal bounded service check and fails if the container remains down. On update boots this may trigger rollback; on ordinary boots, Greenboot retries and reports failure but cannot roll back without an armed trigger. Host-directory customizations only bind the specified path; they do not manage host disk mounts.
 
 ### Rationale
 
 - The customizer does not identify or mount local drives because their device IDs and filesystems are host-specific; those mounts belong in host configuration or an image extension.
 - Network shares are normally available during an OS update; if the new deployment cannot use one, rolling back may restore the working configuration. After an outage, systemd continues retrying the service independently, and Greenboot's finite retries provide a warning without rolling back the unchanged deployment.
-- The Arcane Manager customizer is copied into this repository for documentation and bundle generation, so keeping its network-volume retry behavior aligned with single-purpose-os prevents the same image from receiving different reliability guarantees depending on which site's customizer was used.
+- The volume customizers are kept aligned across the repositories, so future variants receive the same network-volume retry behavior whichever customizer generates their configuration.
 
 ## 0008. Allow image pulls to finish during service startup
 
