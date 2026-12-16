@@ -20,6 +20,9 @@ Volume=lemonade-config:/opt/lemonade/.config/lemonade
 
 [Service]
 Restart=always
+RestartSec=10s
+# Allow the initial image pull to finish before systemd times out startup.
+TimeoutStartSec=600
 
 [Install]
 WantedBy=multi-user.target

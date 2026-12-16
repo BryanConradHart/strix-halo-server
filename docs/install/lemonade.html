@@ -76,7 +76,7 @@
         {
           id: "models",
           title: "Models on a host directory",
-          description: "Models are tens of gigabytes; the named volume keeps them inside <code>/var/lib/containers</code>. Move them to a host directory or external drive instead. Clearing the shipped volume list means restating the ones to keep, which this page does for you.",
+          description: "Models are tens of gigabytes; the named volume keeps them inside <code>/var/lib/containers</code>. Move them to a host directory instead. Clearing the shipped volume list means restating the ones to keep, which this page does for you. This customizer does not mount host disks; mount any separate disk on the host before using its path.",
           fields: [
             { key: "path", label: "Host directory for models", placeholder: "/srv/models", pattern: "/[^\\s]*", patternMessage: "Enter an absolute host path." },
           ],
@@ -101,7 +101,7 @@
         window.customizerVolumeMounts({
           id: "mounts",
           title: "Volume mounts",
-          description: "Give the server extra storage it needs: model files or datasets on a NAS, for example. Each mount is a named volume on the local disk or backed by an NFS or SMB share. Remote-backed mounts are emitted as Quadlet <code>.volume</code> files created automatically before the service starts, so there is no host setup to do after install. Add as many mounts as you need.",
+          description: "Give the server extra storage it needs: model files or datasets on a NAS, for example. Each mount is a named volume on the local disk or backed by an NFS or SMB share. Remote-backed mounts are emitted as Quadlet <code>.volume</code> files created automatically before the service starts. Failed service starts retry after 10 seconds; if storage remains unavailable during an OS update, Greenboot can roll back the update. An NFS mount may wait for its server. Add as many mounts as you need.",
           placeholder: "media-share",
           mountPlaceholder: "/srv/media",
           exportPlaceholder: ":/srv/nfs/media",
@@ -109,9 +109,9 @@
         {
           id: "limits",
           title: "Service tuning",
-          description: "Loading a large model on first use can take minutes; lengthen the start timeout so systemd does not kill it. Optionally cap memory or CPU.",
+          description: "The service allows 10 minutes for an initial image pull and startup. Increase the timeout if your environment needs longer. Optionally cap memory or CPU.",
           fields: [
-            { key: "timeout", label: "TimeoutStartSec (optional)", placeholder: "900", required: false, pattern: "\\d+", patternMessage: "Use a number of seconds, like 900." },
+            { key: "timeout", label: "TimeoutStartSec override (optional)", placeholder: "1200", required: false, pattern: "\\d+", patternMessage: "Use a number of seconds, like 1200." },
             { key: "memory", label: "MemoryMax (optional)", placeholder: "96G", required: false, pattern: "\\d+[KMG]?", patternMessage: "Use a size like 8G. Avoid capping memory on unified-memory systems like Strix Halo." },
             { key: "cpu", label: "CPUQuota (optional)", placeholder: "50%", required: false, pattern: "\\d+%?", patternMessage: "Use a percentage like 50%." },
           ],

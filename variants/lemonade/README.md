@@ -12,7 +12,7 @@ Use the [installation customizer](https://bryanconradhart.github.io/strix-halo-s
 
 The server runs with no customization, but leaving it without an API key means the API is **unauthenticated**. That is fine while only this machine (or a local reverse proxy) reaches it; set a key before publishing the port beyond loopback. When no key is configured, a short reminder appears at login.
 
-The [installation customizer](https://bryanconradhart.github.io/strix-halo-server/install/lemonade.html) builds the files for the common scenarios — supplying your own API key in a root-only env file, publishing the API on a different port, keeping models on a host directory or external drive, and extra volume mounts.
+The [installation customizer](https://bryanconradhart.github.io/strix-halo-server/install/lemonade.html) builds the files for the common scenarios — supplying your own API key in a root-only env file, publishing the API on a different port, keeping models on a host directory, and adding volume mounts.
 
 To customize beyond the customizer's scenarios, write drop-ins by hand following the [customization guide](../../README.md#customizing-services-with-quadlet-drop-ins) — merge rules, list resets, and env-file handling are covered there. Never copy the whole shipped unit into `/etc` to edit it: the copy blocks all future updates to the service.
 

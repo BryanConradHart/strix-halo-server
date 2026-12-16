@@ -386,6 +386,7 @@
   };
 
   const assemble = () => {
+    const unitLines = [];
     const containerLines = [];
     const serviceLines = [];
     const envLines = [];
@@ -438,8 +439,15 @@
         const values = result.values;
         const sub = (line) => line.replace(/\$\{(\w+)\}/g, (_, key) => values[key] !== undefined ? values[key] : `\${${key}}`);
         const built = state.scenario.build(values);
+        for (const line of built.unit || []) {
+          const value = sub(line);
+          if (!unitLines.includes(value)) unitLines.push(value);
+        }
         containerLines.push(...(built.container || []).map(sub));
-        serviceLines.push(...(built.service || []).map(sub));
+        for (const line of built.service || []) {
+          const value = sub(line);
+          if (!serviceLines.includes(value)) serviceLines.push(value);
+        }
         envLines.push(...(built.env || []).map(sub));
         extraFiles.push(...(built.files || []).map((file) => ({ ...file, content: (file.raw ? file.content : file.content.map(sub)).join("\n") + "\n" })));
         if (state.scenario.dests) {
@@ -487,7 +495,7 @@
       const replaced = new Set(destEntries.filter((e) => e.replaceable && bakedDests.includes(e.dest)).map((e) => e.dest));
       if (replaced.size) containerLines.unshift(...restatedVolumeLines(spec.bakedVolumes, [...replaced]));
     }
-    return { containerLines, serviceLines, envLines, extraFiles, problems };
+    return { unitLines, containerLines, serviceLines, envLines, extraFiles, problems };
   };
 
   // install.sh lives next to the files it installs (inside the .zip) and is
@@ -807,7 +815,7 @@
     blockUrls = [];
     updateVisibility();
     clearFieldErrors();
-    const { containerLines, serviceLines, envLines, extraFiles, problems } = assemble();
+    const { unitLines, containerLines, serviceLines, envLines, extraFiles, problems } = assemble();
     errors.hidden = problems.length === 0;
     errors.textContent = problems.length
       ? "Fix the highlighted fields above to generate your files."
@@ -820,10 +828,11 @@
     // to show yet.
     const ready = !anyScenario || problems.length === 0;
     // The main container drop-in only exists when a scenario contributes
-    // container/service lines; scenarios that ship their own files (e.g.
+    // unit/container/service lines; scenarios that ship their own files (e.g.
     // automatic updates) must not force out an empty 20-custom.conf.
-    const hasDropin = containerLines.length > 0 || serviceLines.length > 0;
+    const hasDropin = unitLines.length > 0 || containerLines.length > 0 || serviceLines.length > 0;
     const dropin = ["# 20-custom.conf"];
+    if (unitLines.length) dropin.push("[Unit]", ...unitLines);
     if (containerLines.length) dropin.push("[Container]", ...containerLines);
     if (serviceLines.length) {
       if (dropin.length) dropin.push("");

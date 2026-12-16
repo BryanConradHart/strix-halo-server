@@ -94,9 +94,40 @@ The Arcane variants in this repository are thin overlays on the published single
 
 ### Decision
 
-The Strix Halo Arcane variants inherit rootless project support entirely through the single-purpose-os images they extend; no linger, socket, or unit changes are made in this repository. The Strix-specific `accelerator-groups.rules` already place `/dev/kfd`, `/dev/dri/renderD*`, and `/dev/accel/*` in the `video` group at mode `0660`, and `core` is a member of `video` (provisioned by single-purpose-os), so rootless `core` containers can reach the GPU and NPU devices without further change.
+The Strix Halo Arcane variants inherit rootless project support entirely through the single-purpose-os images they extend; no linger, socket, or unit changes are made in this repository. single-purpose-os ensures the `core` linger marker at boot so it survives upgrades that preserve host `/var`. The Strix-specific `accelerator-groups.rules` already place `/dev/kfd`, `/dev/dri/renderD*`, and `/dev/accel/*` in the `video` group at mode `0660`, and `core` is a member of `video` (provisioned by single-purpose-os), so rootless `core` containers can reach the GPU and NPU devices without further change.
 
 ### Rationale
 
 - Redefining rootless support here would duplicate the single-purpose-os mechanism across two repositories and risk drift, the same reason greenboot and auto-update are inherited (decision 0005).
 - The device-group rules are already correct for rootless access, so no Strix-specific addition is needed; recording this so a future reader does not mistake the absence of rootless config here for an omission.
+
+## 0007. Retry unavailable network-backed Podman volumes
+
+### Context
+
+Variant installation customizers can add host-path directories or NFS/SMB-backed Podman volumes. A network share may be unavailable when the host boots. systemd's short default restart delay can quickly exhaust the start-rate limit after fast failures, potentially leaving the service stopped. Restartable services need a paced retry delay, while Greenboot must still report a persistent startup failure: unavailable storage during an update boot may indicate a bad deployment, while ordinary boots have no rollback trigger.
+
+### Decision
+
+Lemonade and Arcane Manager currently expose the shared NFS/SMB volume customizer; any future variant using remote volumes inherits the same retry behavior ([decision 0011](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md)). All image-shipped services that restart set `RestartSec=10s`; the customizers do not override the service's restart mode, delay, start-rate limit, or finite startup timeout. A failed start is retried after the delay; a blocked mount remains subject to the service's startup timeout. Greenboot uses its normal bounded service check and fails if the container remains down. On update boots this may trigger rollback; on ordinary boots, Greenboot retries and reports failure but cannot roll back without an armed trigger. Host-directory customizations only bind the specified path; they do not manage host disk mounts.
+
+### Rationale
+
+- The customizer does not identify or mount local drives because their device IDs and filesystems are host-specific; those mounts belong in host configuration or an image extension.
+- Network shares are normally available during an OS update; if the new deployment cannot use one, rolling back may restore the working configuration. After an outage, systemd continues retrying the service independently, and Greenboot's finite retries provide a warning without rolling back the unchanged deployment.
+- The volume customizers are kept aligned across the repositories, so future variants receive the same network-volume retry behavior whichever customizer generates their configuration.
+
+## 0008. Allow image pulls to finish during service startup
+
+### Context
+
+Quadlet starts an uncached container image by running Podman, which pulls the image inline. systemd supervises that process and applies its startup timeout without understanding pull progress; its default timeout can terminate a slow but active pull.
+
+### Decision
+
+Every image-backed Quadlet service sets `TimeoutStartSec=600`. User-provided drop-ins may override the timeout for environments that need more or less time.
+
+### Rationale
+
+- Ten minutes accommodates a slow initial registry pull while keeping startup bounded; this matches the existing Greenboot pull deadline.
+- A common timeout avoids services behaving differently solely because one variant already documented a slow first pull.
