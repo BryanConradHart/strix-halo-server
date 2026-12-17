@@ -56,20 +56,20 @@ Installation uses bootc alone: `bootc switch` on an existing bootc system, and `
 - The GitHub Pages site that once hosted the Butane builder now hosts per-variant installation customizers, which assemble a `20-custom.conf` (and a root-only env file for secrets) for the same install-time placement; they run entirely in the browser and transmit nothing. The generated `install.sh` obeys the offline-install constraints recorded in single-purpose-os ([decision 0006](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md), [decision 0007](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md)).
 - Fedora's bootc docs treat bootc-image-builder disk images (ISO/raw/qcow2) as the more common provisioning path, but uCore has no interactive installer to boot, so a forked installer would be ours to build and maintain. Users who need machine images can run bootc-image-builder themselves; we don't publish or maintain those artifacts.
 
-## 0004. Temporary `core` password, SSH key shared to `core` at first boot
+## 0004. No default login account; root is the only login, `_spos` is a service account
 
 ### Context
 
-Fedora bootc base images ship no default credentials: root exists with no password, and access is expected via injected SSH keys. Our audience installs homelab servers interactively and needs a console login out of the box. `bootc install --root-ssh-authorized-keys` can only write root's `authorized_keys` (it runs before any user exists).
+Fedora bootc base images ship no default credentials: root exists with no password, and access is expected via injected SSH keys. `bootc install --root-ssh-authorized-keys` can only write root's `authorized_keys` (it runs before any user exists).
 
 ### Decision
 
-Images provision a `core` user (wheel/sudo) with the temporary password `core` and `chage -d 0`, forcing a password change at first login. A first-boot service copies root's `authorized_keys` to `core` (only when `core` has none), so a headless install key works for `core` as well as root.
+The images ship no default login account and no default password. Root is the only login account, reached with the SSH key supplied at install. The `_spos` account is a nologin service account for the rootless workload, not a login (single-purpose-os decision 0013); debug it with `sudo runuser -u _spos -- ...`.
 
 ### Rationale
 
-- A console password is the simplest usable first login for interactive bare-metal installs; forced rotation means the well-known default is never a standing credential.
-- Copying the installer key to `core` keeps headless installs working for the account that owns the home directory, without inventing a new key-provisioning mechanism.
+- A dedicated default login account with a well-known temporary password is a standing credential and a liability; requiring the installer to supply an SSH key (which the paved path already does) is cleaner and matches how headless servers are actually accessed.
+- The rootless workload does not need a login account; it needs a UID with a home directory and linger, which `_spos` provides without being loggable-in.
 
 ## 0005. Greenboot mechanism and auto-update are inherited from single-purpose-os
 
@@ -90,11 +90,11 @@ The greenboot packages, enabled health-check service, tiered checks, and the dis
 
 ### Context
 
-The Arcane variants in this repository are thin overlays on the published single-purpose-os Arcane images (decision 0002): they add Strix Halo hardware configuration and nothing else. single-purpose-os [decision 0010](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md) adds rootless project support to those Arcane images by baking in linger, a subuid/subgid range, and the user `podman.socket` for `core`, and mounting the rootless socket into the agent and manager.
+The Arcane variants in this repository are thin overlays on the published single-purpose-os Arcane images (decision 0002): they add Strix Halo hardware configuration and nothing else. single-purpose-os [decision 0010](https://github.com/BryanConradHart/single-purpose-os/blob/main/DECISIONS.md) adds rootless project support to those Arcane images by baking in linger, a subuid/subgid range, and the user `podman.socket` for `_spos`, and mounting the rootless socket into the agent and manager.
 
 ### Decision
 
-The Strix Halo Arcane variants inherit rootless project support entirely through the single-purpose-os images they extend; no linger, socket, or unit changes are made in this repository. single-purpose-os ensures the `core` linger marker at boot so it survives upgrades that preserve host `/var`. The Strix-specific `accelerator-groups.rules` already place `/dev/kfd`, `/dev/dri/renderD*`, and `/dev/accel/*` in the `video` group at mode `0660`, and `core` is a member of `video` (provisioned by single-purpose-os), so rootless `core` containers can reach the GPU and NPU devices without further change.
+The Strix Halo Arcane variants inherit rootless project support entirely through the single-purpose-os images they extend; no linger, socket, or unit changes are made in this repository. single-purpose-os provisions the `_spos` account at boot (a `systemd-sysusers` drop-in pinned to UID/GID 5680, its decision 0013) and ensures the `_spos` linger marker at boot so it survives upgrades that preserve host `/var`. The Strix-specific `accelerator-groups.rules` already place `/dev/kfd`, `/dev/dri/renderD*`, and `/dev/accel/*` in the `video` group at mode `0660`, and `_spos` is a member of `video` (granted by the single-purpose-os sysusers drop-in), so rootless `_spos` containers can reach the GPU and NPU devices without further change.
 
 ### Rationale
 
