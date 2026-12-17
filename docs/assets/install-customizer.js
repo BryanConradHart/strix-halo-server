@@ -569,8 +569,8 @@
       if (file.after) lines.push(file.after);
       lines.push("");
     }
-    lines.push('echo "Done. Reboot, remove the live environment, then sign in as core"');
-    lines.push('echo "(temporary password core, you choose a new one on first login)."');
+    lines.push('echo "Done. Reboot, remove the live environment, then sign in over SSH"');
+    lines.push('echo "(with the key you added; it works for root)."');
     return lines.join("\n") + "\n";
   };
 
